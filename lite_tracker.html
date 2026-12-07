@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>Lite Tracker</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d31;--muted:#9aa8c0;--line:#29344d;--accent:#b6a0ff;--green:#74e0ad}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#17132b,#0b1020 42%);color:#f7f7fb;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+main{max-width:620px;margin:auto;padding:24px 16px 48px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}.brand{font-weight:800;letter-spacing:.08em}.coin{background:#b6a0ff;color:#17112c;border-radius:12px;padding:9px 12px;font-weight:800}
+h1{font-size:28px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 20px;font-size:14px}
+.card{background:rgba(21,29,49,.94);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 12px 30px #0003}
+.eyebrow{font-size:11px;letter-spacing:.12em;color:var(--muted);font-weight:700}.balance{font-size:34px;font-weight:800;margin:7px 0 16px;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{background:#0f1729;border-radius:14px;padding:13px}.stat b{display:block;font-size:19px;margin-top:5px;overflow-wrap:anywhere}
+label{display:block;font-size:13px;color:#c4cde0;margin:13px 0 6px}input{width:100%;padding:13px 12px;border:1px solid #3a4762;border-radius:12px;background:#0c1425;color:white;font-size:16px}
+button{border:0;border-radius:13px;padding:13px 16px;font-size:15px;font-weight:750;cursor:pointer}.primary{background:var(--accent);color:#17112c;width:100%;margin-top:16px}.delete{background:#39202b;color:#ffb8c4;padding:8px 10px;font-size:12px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.purchase{border-top:1px solid var(--line);padding:13px 0}.purchase:first-child{border-top:0}.small{font-size:12px;color:var(--muted);margin-top:4px}.empty{color:var(--muted);font-size:14px;padding:12px 0}.note{font-size:12px;line-height:1.5;color:var(--muted)}.error{color:#ff9eae;font-size:13px;margin-top:8px;min-height:18px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div class="brand">LITE TRACKER</div><div class="coin">Ł LTC</div></div>
+  <h1>Your Litecoin log</h1>
+  <p class="sub">Record purchases and keep track of your totals.</p>
+  <section class="card">
+    <div class="eyebrow">TOTAL LITECOIN RECORDED</div>
+    <div class="balance" id="totalLtc">Ł0.00000000</div>
+    <div class="stats">
+      <div class="stat"><div class="eyebrow">TOTAL SPENT</div><b id="totalSpent">£0.00</b></div>
+      <div class="stat"><div class="eyebrow">AVERAGE COST / LTC</div><b id="average">£0.00</b></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2 style="font-size:19px;margin:0">Add a purchase</h2>
+    <label for="ltc">Litecoin amount (LTC)</label>
+    <input id="ltc" inputmode="decimal" placeholder="e.g. 0.025" autocomplete="off">
+    <label for="spent">Total paid (GBP)</label>
+    <input id="spent" inputmode="decimal" placeholder="e.g. 20.00" autocomplete="off">
+    <label for="date">Purchase date</label>
+    <input id="date" type="date">
+    <button class="primary" id="add">Save purchase</button>
+    <div class="error" id="error" role="status"></div>
+  </section>
+  <section class="card">
+    <div class="row"><h2 style="font-size:19px;margin:0">Purchase history</h2><span class="eyebrow" id="count">0 RECORDS</span></div>
+    <div id="history"><div class="empty">No purchases saved yet.</div></div>
+  </section>
+  <p class="note">Your entries are stored on this device in this browser. This demo does not connect to an exchange, fetch live prices, or make purchases. Keep a separate backup of your records.</p>
+</main>
+<script>
+const KEY='liteTrackerPurchases_v1';
+let purchases=[];
+try{purchases=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(purchases))purchases=[];}catch(e){purchases=[];}
+const $=id=>document.getElementById(id);
+$('date').value=new Date().toISOString().slice(0,10);
+const money=n=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(n);
+const amount=n=>'Ł'+n.toFixed(8);
+function save(){localStorage.setItem(KEY,JSON.stringify(purchases));render();}
+function render(){
+ const ltc=purchases.reduce((s,p)=>s+p.ltc,0), spent=purchases.reduce((s,p)=>s+p.spent,0);
+ $('totalLtc').textContent=amount(ltc);$('totalSpent').textContent=money(spent);
+ $('average').textContent=ltc>0?money(spent/ltc):money(0);$('count').textContent=purchases.length+' RECORD'+(purchases.length===1?'':'S');
+ const history=$('history');history.innerHTML='';
+ if(!purchases.length){history.innerHTML='<div class="empty">No purchases saved yet.</div>';return;}
+ [...purchases].reverse().forEach(p=>{
+  const item=document.createElement('div');item.className='purchase';
+  const row=document.createElement('div');row.className='row';
+  const info=document.createElement('div');
+  const title=document.createElement('strong');title.textContent=amount(p.ltc);
+  const detail=document.createElement('div');detail.className='small';detail.textContent=(p.date||'Date not set')+' · '+money(p.spent)+' paid';
+  info.append(title,detail);
+  const del=document.createElement('button');del.className='delete';del.textContent='Delete';
+  del.addEventListener('click',()=>{if(confirm('Delete this purchase record?')){purchases=purchases.filter(x=>x.id!==p.id);save();}});
+  row.append(info,del);item.append(row);history.append(item);
+ });
+}
+$('add').addEventListener('click',()=>{
+ const ltc=Number($('ltc').value.replace(',','.')),spent=Number($('spent').value.replace(',','.')),date=$('date').value;
+ if(!Number.isFinite(ltc)||ltc<=0||!Number.isFinite(spent)||spent<=0){$('error').textContent='Enter an amount of LTC and a GBP payment greater than zero.';return;}
+ purchases.push({id:Date.now().toString()+Math.random().toString(16).slice(2),ltc,spent,date});
+ $('ltc').value='';$('spent').value='';$('error').textContent='Purchase saved.';save();
+});
+render();
+</script>
+</body>
+</html>
